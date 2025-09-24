@@ -1,0 +1,100 @@
+<!-- templates/base.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{% block title %}MediClock{% endblock %}</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: #f5f7fa;
+      color: #333;
+    }
+
+    .navbar {
+      background-color: #007bff;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: white;
+    }
+
+    .navbar a {
+      color: white;
+      margin-right: 20px;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .container {
+      padding: 30px;
+      max-width: 1000px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 8px;
+    }
+
+    /* 🌙 DARK MODE STYLES */
+    .dark-mode {
+      background-color: #121212;
+      color: white;
+    }
+    .dark-mode .container {
+      background-color: #1e1e1e;
+      border-radius: 10px;
+      padding: 15px;
+    }
+    #darkModeBtn {
+      padding: 8px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #444;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <h1>🩺 MediClock</h1>
+    <div>
+      <a href="{{ url_for('analytics') }}">📊 Analytics</a>
+      <a href="{{ url_for('logout') }}">🚪 Logout</a>
+      <button onclick="toggleDarkMode()" id="darkModeBtn">🌙 Dark Mode</button>
+    </div>
+  </div>
+
+  <div class="container">
+    {% block content %}{% endblock %}
+  </div>
+
+  <script>
+    function toggleDarkMode() {
+        document.body.classList.toggle("dark-mode");
+        localStorage.setItem("darkMode", document.body.classList.contains("dark-mode"));
+        
+        // Update button text dynamically
+        const btn = document.getElementById("darkModeBtn");
+        btn.textContent = document.body.classList.contains("dark-mode") ? "☀️ Light Mode" : "🌙 Dark Mode";
+    }
+
+    window.onload = function() {
+        if (localStorage.getItem("darkMode") === "true") {
+            document.body.classList.add("dark-mode");
+            document.getElementById("darkModeBtn").textContent = "☀️ Light Mode";
+        }
+    }
+  </script>
+
+  <!-- Inject VAPID key -->
+  <script>
+    const VAPID_PUBLIC_KEY = "{{ vapid_public_key }}";
+  </script>
+  <script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

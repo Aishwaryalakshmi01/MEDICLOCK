@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+    <h2>📊 Medicine Analytics</h2>
+    <canvas id="myChart"></canvas>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('myChart').getContext('2d');
+new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Total Medicines', 'Expiring Soon'],
+        datasets: [{
+            data: [{{ total_meds }}, {{ expiring_soon }}],
+            backgroundColor: ['#36a2eb', '#ff6384']
+        }]
+    }
+});
+</script>
+{% endblock %}

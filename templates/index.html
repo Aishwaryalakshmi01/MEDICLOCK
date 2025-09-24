@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <title>MediClock</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      background: #f5f7fa;
+      color: #333;
+      text-align: center;
+    }
+    h1 {
+      margin-bottom: 10px;
+    }
+    a {
+      text-decoration: none;
+      color: white;
+      background-color: #007bff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      margin: 10px;
+      display: inline-block;
+    }
+    a:hover {
+      opacity: 0.9;
+    }
+    /* Medicine list styles */
+    #medicineList {
+      list-style-type: none;
+      padding: 0;
+      margin-top: 20px;
+      width: 100%;
+      max-width: 500px;
+    }
+    #medicineList li {
+      margin: 8px 0;
+      padding: 10px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      padding: 6px 10px;
+      margin-left: 5px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-delete {
+      background: #ff4d4d;
+      color: white;
+    }
+    .btn-edit {
+      background: #4CAF50;
+      color: white;
+    }
+    .btn:hover {
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <h1>🩺 Welcome to MediClock</h1>
+  <p>Your personal medicine reminder app 💊</p>
+  <div>
+    <a href="{{ url_for('login') }}">Login</a>
+    <a href="{{ url_for('register') }}">Register</a>
+  </div>
+
+  <h2>💊 Your Medicines</h2>
+  <ul id="medicineList"></ul>
+
+  <button onclick="subscribeUser()" style="margin-top:20px; padding:10px 20px; border:none; background:#28a745; color:white; border-radius:8px; cursor:pointer;">
+    🔔 Enable Notifications
+  </button>
+
+  <script>
+    // -------------------------------
+    // Push Notification Setup
+    // -------------------------------
+    async function subscribeUser() {
+      if (!('serviceWorker' in navigator)) return;
+
+      try {
+        const registration = await navigator.serviceWorker.register('/static/service-worker.js');
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          alert("Please enable notifications to get reminders.");
+          return;
+        }
+
+        // ✅ Unsubscribe old subscription (fix for VAPID key mismatch)
+        const existing = await registration.pushManager.getSubscription();
+        if (existing) {
+          await existing.unsubscribe();
+          console.log("Old subscription removed ✅");
+        }
+
+        const vapidPublicKey = "{{ vapid_public_key }}";
+        const convertedKey = urlBase64ToUint8Array(vapidPublicKey);
+
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: convertedKey
+        });
+
+        await fetch('/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(subscription)
+        });
+
+        alert("✅ Notifications enabled!");
+      } catch (err) {
+        console.error('Push subscription failed:', err);
+        alert("⚠️ Failed to subscribe: " + err.message);
+      }
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = atob(base64);
+      return Uint8Array.from([...rawData].map(c => c.charCodeAt(0)));
+    }
+
+    // -------------------------------
+    // Medicine List Functions
+    // -------------------------------
+    async function loadMedicines() {
+      try {
+        const res = await fetch("/list-medicines");
+        if (!res.ok) throw new Error("Failed to load medicines");
+        const medicines = await res.json();
+
+        const list = document.getElementById("medicineList");
+        list.innerHTML = "";
+        medicines.forEach(m => {
+          const li = document.createElement("li");
+          li.innerHTML = `
+            <span><strong>${m.name}</strong> → ${m.time}</span>
+            <span>
+              <button class="btn btn-edit" onclick="editMedicine(${m.id}, '${m.name}', '${m.time}')">✏️ Edit</button>
+              <button class="btn btn-delete" onclick="deleteMedicine(${m.id})">❌ Delete</button>
+            </span>
+          `;
+          list.appendChild(li);
+        });
+      } catch (err) {
+        alert("⚠️ Could not load medicines: " + err.message);
+      }
+    }
+
+    async function deleteMedicine(id) {
+      await fetch("/delete-medicine/" + id, { method: "DELETE" });
+      loadMedicines();
+    }
+
+    async function editMedicine(id, oldName, oldTime) {
+      const newName = prompt("Edit Medicine Name:", oldName);
+      const newTime = prompt("Edit Reminder Time (HH:MM):", oldTime);
+
+      if (newName && newTime) {
+        await fetch("/edit-medicine/" + id, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: newName, reminder_time: newTime })
+        });
+        loadMedicines();
+      }
+    }
+
+    // Load medicines on page start
+    loadMedicines();
+  </script>
+</body>
+</html>

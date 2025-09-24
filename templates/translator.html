@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>English → Telugu Translator</title>
+</head>
+<body>
+    <h2>English → Telugu Translator</h2>
+
+    <form id="translatorForm">
+        <textarea id="englishText" placeholder="Enter text in English"></textarea>
+        <button type="submit">Translate</button>
+    </form>
+
+    <h3>Telugu Translation:</h3>
+    <p id="teluguOutput"></p>
+
+    <script>
+        document.getElementById("translatorForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const text = document.getElementById("englishText").value;
+
+            const res = await fetch("/translate", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ text })
+            });
+
+            const data = await res.json();
+            document.getElementById("teluguOutput").innerText = data.translated || data.error;
+        });
+    </script>
+</body>
+</html>
